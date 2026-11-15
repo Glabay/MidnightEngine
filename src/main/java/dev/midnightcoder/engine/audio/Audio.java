@@ -44,6 +44,20 @@ public abstract class Audio {
         applyVolume();
     }
 
+    public void release() {
+        if (clip != null) {
+            if (clip.isRunning()) {
+                clip.stop();
+            }
+            clip.flush();
+            clip.close();
+            clip = null;
+        }
+        if (sources != null) {
+            sources.clear();
+        }
+    }
+
     private void applyVolume() {
         if (clip == null || !clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
             log.debug("Clip is null or does not support volume control");
