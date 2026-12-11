@@ -4,7 +4,6 @@ import dev.midnightcoder.engine.entity.Direction;
 import dev.midnightcoder.engine.entity.EngineEntity;
 import dev.midnightcoder.engine.entity.Hitbox;
 import dev.midnightcoder.engine.renderer.Renderer;
-import dev.midnightcoder.engine.system.Movement;
 import dev.midnightcoder.engine.world.GameMap;
 
 /**
@@ -14,22 +13,18 @@ import dev.midnightcoder.engine.world.GameMap;
  * @since 2026-05-01
  */
 public class Mob extends EngineEntity {
-    protected final int moveSpeed = 1;
-    protected final Movement movement;
     protected GameMap currentMap;
 
     protected int x;
     protected int y;
-    protected int speed = 3;
 
     protected Direction direction = Direction.SOUTH;
 
-    public Mob(int x, int y, int width, int height, Movement movement, GameMap currentMap) {
+    public Mob(int x, int y, int width, int height, GameMap currentMap) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
-        this.movement = movement;
         this.currentMap = currentMap;
         this.hitbox = new Hitbox(x, y, width, height);
     }
@@ -49,11 +44,10 @@ public class Mob extends EngineEntity {
     }
 
     /**
-     * Puts the mob on another map, colliding with that map's tiles from now on.
+     * Puts the mob on another map.
      */
     public void moveToMap(GameMap map) {
         this.currentMap = map;
-        movement.setTileMap(map.getTileMap());
     }
 
     public int getX() {
