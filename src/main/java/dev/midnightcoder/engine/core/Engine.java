@@ -26,6 +26,8 @@ public class Engine {
         var renderer = new Java2DRenderer(gameWindow.getCanvas());
 
         var loop = new GameLoop(game, renderer, inputManager, mouseManager);
+        // Stopping the loop makes it call game.shutdown() on the game thread, which exits the program.
+        gameWindow.setOnClose(loop::stop);
 
         loop.start();
     }

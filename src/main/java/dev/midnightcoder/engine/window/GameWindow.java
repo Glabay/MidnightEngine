@@ -5,6 +5,8 @@ import dev.midnightcoder.engine.input.mouse.AWTMouseInputHandler;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 /**
  * @author Glabay | Glabay-Studios
@@ -13,6 +15,7 @@ import java.awt.*;
  * @since 2026-04-30
  */
 public class GameWindow extends Canvas {
+    private Runnable onClose = () -> System.exit(0);
 
     public GameWindow(String title, int width, int height, AWTKeyboardInputManager inputManager, AWTMouseInputHandler mouseManager) {
         setPreferredSize(new Dimension(width, height));
@@ -24,7 +27,14 @@ public class GameWindow extends Canvas {
             frame.setResizable(false);
             frame.add(this);
             frame.pack();
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            // The game decides how to close, so it can save first; see setOnClose.
+            frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+            frame.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosing(WindowEvent event) {
+                    onClose.run();
+                }
+            });
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
 
@@ -34,6 +44,13 @@ public class GameWindow extends Canvas {
         addMouseListener(mouseManager);
         addMouseMotionListener(mouseManager);
         addMouseWheelListener(mouseManager);
+    }
+
+    /**
+     * @param onClose what to do when the player closes the window; by default the program exits at once
+     */
+    public void setOnClose(Runnable onClose) {
+        this.onClose = onClose;
     }
 
     public Canvas getCanvas() {
