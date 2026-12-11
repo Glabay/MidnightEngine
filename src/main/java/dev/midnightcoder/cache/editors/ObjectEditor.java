@@ -38,6 +38,7 @@ public class ObjectEditor implements Editor {
         });
         textureIdBox.getChildren().add(pickTextureBtn);
         root.getChildren().add(textureIdBox);
+        root.getChildren().add(EditorFields.integer("Size (tiles)", def.getSize(), def::setSize));
 
         root.getChildren().add(new Label("Actions (max 5)"));
         for (int i = 0; i < 5; i++) {

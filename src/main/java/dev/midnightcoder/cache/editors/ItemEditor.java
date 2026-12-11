@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
 import java.util.function.Consumer;
 
 public class ItemEditor implements Editor {
@@ -31,6 +32,7 @@ public class ItemEditor implements Editor {
         scrollPane.setContent(root);
         scrollPane.setFitToWidth(true);
         refresh();
+        root.getChildren().add(createConsumableFields());
     }
 
     private void refresh() {
@@ -186,5 +188,23 @@ public class ItemEditor implements Editor {
 
     @Override
     public void save() {
+    }
+
+    private HBox createWearRequirementField() {
+        var skills = new ArrayList<String>();
+        skills.add(EditorFields.NO_SKILL);
+        skills.addAll(EditorFields.SKILLS);
+        var current = def.getRequiredSkill().isEmpty() ? EditorFields.NO_SKILL : def.getRequiredSkill();
+        return EditorFields.choice("Skill to wear", skills, current,
+            skill -> def.setRequiredSkill(EditorFields.NO_SKILL.equals(skill) ? "" : skill));
+    }
+
+    private VBox createConsumableFields() {
+        return new VBox(10,
+            EditorFields.checkBox("Stackable", def.isStackable(), def::setStackable),
+            EditorFields.integer("Heal amount (Eat/Drink)", def.getHealAmount(), def::setHealAmount),
+            createWearRequirementField(),
+            EditorFields.integer("Level to wear", def.getRequiredLevel(), def::setRequiredLevel)
+        );
     }
 }

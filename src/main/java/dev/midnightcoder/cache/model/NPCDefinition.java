@@ -35,6 +35,8 @@ public class NPCDefinition implements Serializable {
     private int ranged = 1;
     private int magic = 1;
     private int deathDelay = 4;
+    /** Game ticks (600ms each) before a killed NPC returns to its spawn. */
+    private int respawnTicks = 25;
 
     public NPCDefinition(int id) {
         this.id = id;
@@ -214,5 +216,13 @@ public class NPCDefinition implements Serializable {
 
     public void setDeathDelay(int deathDelay) {
         this.deathDelay = deathDelay;
+    }
+
+    public int getRespawnTicks() {
+        return respawnTicks;
+    }
+
+    public void setRespawnTicks(int respawnTicks) {
+        this.respawnTicks = respawnTicks;
     }
 }

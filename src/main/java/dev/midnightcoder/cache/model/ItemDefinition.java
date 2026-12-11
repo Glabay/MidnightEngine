@@ -39,6 +39,11 @@ public class ItemDefinition implements Serializable {
     private int equipSlot;
     private boolean tradeable = true;
     private boolean equippable = false;
+    private boolean stackable = false;
+    private int healAmount;
+    /** Skill needed to wear or wield this item; empty when anyone can. */
+    private String requiredSkill = "";
+    private int requiredLevel;
 
     public ItemDefinition(int id) {
         this.id = id;
@@ -174,5 +179,37 @@ public class ItemDefinition implements Serializable {
 
     public boolean isEquippable() {
         return equippable;
+    }
+
+    public boolean isStackable() {
+        return stackable;
+    }
+
+    public void setStackable(boolean stackable) {
+        this.stackable = stackable;
+    }
+
+    public int getHealAmount() {
+        return healAmount;
+    }
+
+    public void setHealAmount(int healAmount) {
+        this.healAmount = healAmount;
+    }
+
+    public String getRequiredSkill() {
+        return requiredSkill;
+    }
+
+    public void setRequiredSkill(String requiredSkill) {
+        this.requiredSkill = requiredSkill;
+    }
+
+    public int getRequiredLevel() {
+        return requiredLevel;
+    }
+
+    public void setRequiredLevel(int requiredLevel) {
+        this.requiredLevel = requiredLevel;
     }
 }

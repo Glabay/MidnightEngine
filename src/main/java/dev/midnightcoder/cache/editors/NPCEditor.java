@@ -36,6 +36,7 @@ public class NPCEditor implements Editor {
         scrollPane.setContent(root);
         scrollPane.setFitToWidth(true);
         refresh();
+        root.getChildren().add(EditorFields.integer("Respawn (game ticks, 600ms)", def.getRespawnTicks(), def::setRespawnTicks));
     }
 
     private void refresh() {

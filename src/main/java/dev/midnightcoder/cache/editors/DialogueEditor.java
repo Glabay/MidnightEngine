@@ -76,7 +76,7 @@ public class DialogueEditor implements Editor {
         });
         content.getChildren().add(new HBox(5, new Label("ID:"), idField));
 
-        var typeCombo = new ComboBox<>(FXCollections.observableArrayList("npc", "player", "choice", "end", "message", "item"));
+        var typeCombo = new ComboBox<>(FXCollections.observableArrayList("npc", "player", "choice", "end", "message", "item", "action"));
         typeCombo.setValue(frame.getType());
         typeCombo.setOnAction(e -> frame.setType(typeCombo.getValue()));
         content.getChildren().add(new HBox(5, new Label("Type:"), typeCombo));
@@ -88,7 +88,7 @@ public class DialogueEditor implements Editor {
         var textField = new TextArea(frame.getText());
         textField.setPrefRowCount(2);
         textField.textProperty().addListener((obs, old, newVal) -> frame.setText(newVal));
-        content.getChildren().add(new VBox(5, new Label("Text:"), textField));
+        content.getChildren().add(new VBox(5, new Label("Text (for an action frame, the action's name, e.g. open_bank):"), textField));
 
         var nextField = new TextField(frame.getNext());
         nextField.textProperty().addListener((obs, old, newVal) -> frame.setNext(newVal));

@@ -13,6 +13,8 @@ public class ObjectDefinition implements Serializable {
     };
 
     private int textureId;
+    /** Footprint in tiles; larger objects such as trees render centred above their tile. */
+    private int size = 1;
 
     private String name;
     private String description;
@@ -51,5 +53,13 @@ public class ObjectDefinition implements Serializable {
 
     public String[] getActions() {
         return actions;
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public void setSize(int size) {
+        this.size = size;
     }
 }

@@ -6,7 +6,7 @@ import java.util.List;
 
 public class DialogueFrameDefinition implements Serializable {
     private String id;
-    private String type; // npc, player, choice, end, message, item
+    private String type; // npc, player, choice, end, message, item, action (text names the game action)
     private String speaker;
     private String text;
     private String next;

@@ -25,6 +25,14 @@ public class CacheManager {
     private final List<MapDefinition> maps = new ArrayList<>();
     private final List<AudioDefinition> audio = new ArrayList<>();
     private final List<DialogueDefinition> dialogues = new ArrayList<>();
+    private final List<SkillResourceDefinition> skillResources = new ArrayList<>();
+    private final List<SkillToolDefinition> skillTools = new ArrayList<>();
+    private final List<SkillRecipeDefinition> skillRecipes = new ArrayList<>();
+    private final List<NpcDropDefinition> npcDrops = new ArrayList<>();
+    private final List<FireLogDefinition> fireLogs = new ArrayList<>();
+    private final List<WeaponDefinition> weapons = new ArrayList<>();
+    private final List<AmmunitionDefinition> ammunition = new ArrayList<>();
+    private final List<SpellDefinition> spells = new ArrayList<>();
 
     private final DatabaseManager databaseManager;
 
@@ -95,6 +103,7 @@ public class CacheManager {
             audio.addAll(databaseManager.loadAudio());
             dialogues.clear();
             dialogues.addAll(databaseManager.loadDialogues());
+            loadGameplayDefinitions();
             log.info("Cache loaded from SQLite database.");
         } catch (SQLException e) {
             log.error("Error loading cache from SQLite: {}", e.getMessage());
@@ -112,9 +121,36 @@ public class CacheManager {
             databaseManager.saveMaps(maps);
             databaseManager.saveAudio(audio);
             databaseManager.saveDialogues(dialogues);
+            databaseManager.saveSkillResources(skillResources);
+            databaseManager.saveSkillTools(skillTools);
+            databaseManager.saveSkillRecipes(skillRecipes);
+            databaseManager.saveNpcDrops(npcDrops);
+            databaseManager.saveFireLogs(fireLogs);
+            databaseManager.saveWeapons(weapons);
+            databaseManager.saveAmmunition(ammunition);
+            databaseManager.saveSpells(spells);
         } catch (SQLException e) {
             log.error("Error exporting cache to SQLite: {}", e.getMessage());
         }
+    }
+
+    private void loadGameplayDefinitions() throws SQLException {
+        skillResources.clear();
+        skillResources.addAll(databaseManager.loadSkillResources());
+        skillTools.clear();
+        skillTools.addAll(databaseManager.loadSkillTools());
+        skillRecipes.clear();
+        skillRecipes.addAll(databaseManager.loadSkillRecipes());
+        npcDrops.clear();
+        npcDrops.addAll(databaseManager.loadNpcDrops());
+        fireLogs.clear();
+        fireLogs.addAll(databaseManager.loadFireLogs());
+        weapons.clear();
+        weapons.addAll(databaseManager.loadWeapons());
+        ammunition.clear();
+        ammunition.addAll(databaseManager.loadAmmunition());
+        spells.clear();
+        spells.addAll(databaseManager.loadSpells());
     }
 
     public void save() {
@@ -273,5 +309,77 @@ public class CacheManager {
         if (id >= 0 && id < dialogues.size()) {
             dialogues.set(id, def);
         }
+    }
+
+    // Skill resources
+    public List<SkillResourceDefinition> getSkillResources() {
+        return skillResources;
+    }
+
+    public void addSkillResource() {
+        skillResources.add(new SkillResourceDefinition(skillResources.size()));
+    }
+
+    // Skill tools
+    public List<SkillToolDefinition> getSkillTools() {
+        return skillTools;
+    }
+
+    public void addSkillTool() {
+        skillTools.add(new SkillToolDefinition(skillTools.size()));
+    }
+
+    // Skill recipes
+    public List<SkillRecipeDefinition> getSkillRecipes() {
+        return skillRecipes;
+    }
+
+    public void addSkillRecipe() {
+        skillRecipes.add(new SkillRecipeDefinition(skillRecipes.size()));
+    }
+
+    // NPC drops
+    public List<NpcDropDefinition> getNpcDrops() {
+        return npcDrops;
+    }
+
+    public void addNpcDrop() {
+        npcDrops.add(new NpcDropDefinition(npcDrops.size()));
+    }
+
+    // Fire logs
+    public List<FireLogDefinition> getFireLogs() {
+        return fireLogs;
+    }
+
+    public void addFireLog() {
+        fireLogs.add(new FireLogDefinition(fireLogs.size()));
+    }
+
+    // Weapons
+    public List<WeaponDefinition> getWeapons() {
+        return weapons;
+    }
+
+    public void addWeapon() {
+        weapons.add(new WeaponDefinition(weapons.size()));
+    }
+
+    // Ammunition
+    public List<AmmunitionDefinition> getAmmunition() {
+        return ammunition;
+    }
+
+    public void addAmmunition() {
+        ammunition.add(new AmmunitionDefinition(ammunition.size()));
+    }
+
+    // Spells
+    public List<SpellDefinition> getSpells() {
+        return spells;
+    }
+
+    public void addSpell() {
+        spells.add(new SpellDefinition(spells.size()));
     }
 }

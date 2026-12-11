@@ -7,9 +7,12 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public class DatabaseManager {
@@ -33,6 +36,7 @@ public class DatabaseManager {
                 }
             }
             init();
+            initGameplayTables();
         }
         catch (ClassNotFoundException | SQLException e) {
             log.error("Failed to initialize database: {}", e.getMessage());
@@ -286,6 +290,10 @@ public class DatabaseManager {
                     def.setTradeable(rs.getInt("tradeable") == 1);
                     def.setEquippable(rs.getInt("equippable") == 1);
                     def.setEquipSlot(rs.getInt("equip_slot"));
+                    def.setStackable(rs.getInt("stackable") == 1);
+                    def.setHealAmount(rs.getInt("heal_amount"));
+                    def.setRequiredSkill(Objects.requireNonNullElse(rs.getString("req_skill"), ""));
+                    def.setRequiredLevel(rs.getInt("req_level"));
 
                 String bpActionsStr = rs.getString("backpack_actions");
                 if (bpActionsStr != null) {
@@ -308,7 +316,7 @@ public class DatabaseManager {
     public void saveItems(List<ItemDefinition> items) throws SQLException {
         try (var conn = getConnection()) {
             conn.setAutoCommit(false);
-            try (var pstmt = conn.prepareStatement("INSERT OR REPLACE INTO items (id, name, description, sprite_id, off_accuracy, off_melee, off_ranged, off_magic, def_melee, def_ranged, def_magic, atk_speed, value, tradeable, equippable, equip_slot, backpack_actions, ground_actions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            try (var pstmt = conn.prepareStatement("INSERT OR REPLACE INTO items (id, name, description, sprite_id, off_accuracy, off_melee, off_ranged, off_magic, def_melee, def_ranged, def_magic, atk_speed, value, tradeable, equippable, equip_slot, backpack_actions, ground_actions, stackable, heal_amount, req_skill, req_level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 for (ItemDefinition def : items) {
                     pstmt.setInt(1, def.getId());
                     pstmt.setString(2, def.getName());
@@ -328,6 +336,10 @@ public class DatabaseManager {
                     pstmt.setInt(16, def.getEquipSlot());
                     pstmt.setString(17, String.join("|", def.getBackpackActions()));
                     pstmt.setString(18, String.join("|", def.getGroundActions()));
+                    pstmt.setInt(19, def.isStackable() ? 1 : 0);
+                    pstmt.setInt(20, def.getHealAmount());
+                    pstmt.setString(21, def.getRequiredSkill());
+                    pstmt.setInt(22, def.getRequiredLevel());
                     pstmt.addBatch();
                 }
                 pstmt.executeBatch();
@@ -383,6 +395,7 @@ public class DatabaseManager {
                     deathDelay = rs.getInt("death_delay");
                 } catch (SQLException ignored) {}
                 def.setDeathDelay(deathDelay > 0 ? deathDelay : 4);
+                def.setRespawnTicks(rs.getInt("respawn_ticks"));
 
                 list.add(def);
             }
@@ -393,7 +406,7 @@ public class DatabaseManager {
     public void saveNpcs(List<NPCDefinition> npcs) throws SQLException {
         try (var conn = getConnection()) {
             conn.setAutoCommit(false);
-            try (var pstmt = conn.prepareStatement("INSERT OR REPLACE INTO npcs (id, name, description, sprite_sheet_id, size, combat_level, actions, atk_speed, health, attack, strength, defence, ranged, magic, death_delay) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            try (var pstmt = conn.prepareStatement("INSERT OR REPLACE INTO npcs (id, name, description, sprite_sheet_id, size, combat_level, actions, atk_speed, health, attack, strength, defence, ranged, magic, death_delay, respawn_ticks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 for (NPCDefinition def : npcs) {
                     pstmt.setInt(1, def.getId());
                     pstmt.setString(2, def.getName());
@@ -410,6 +423,7 @@ public class DatabaseManager {
                     pstmt.setInt(13, def.getRanged());
                     pstmt.setInt(14, def.getMagic());
                     pstmt.setInt(15, def.getDeathDelay() > 0 ? def.getDeathDelay() : 4);
+                    pstmt.setInt(16, def.getRespawnTicks());
                     pstmt.addBatch();
                 }
                 pstmt.executeBatch();
@@ -433,6 +447,7 @@ public class DatabaseManager {
                     def.setName(rs.getString("name"));
                     def.setDescription(rs.getString("description"));
                     def.setTextureId(rs.getInt("texture_id"));
+                    def.setSize(Math.max(1, rs.getInt("size")));
 
                 String[] actions = rs.getString("actions").split("\\|", -1);
                 System.arraycopy(actions, 0, def.getActions(), 0, Math.min(actions.length, 5));
@@ -446,13 +461,14 @@ public class DatabaseManager {
     public void saveObjects(List<ObjectDefinition> objects) throws SQLException {
         try (var conn = getConnection()) {
             conn.setAutoCommit(false);
-            try (var pstmt = conn.prepareStatement("INSERT OR REPLACE INTO objects (id, name, description, texture_id, actions) VALUES (?, ?, ?, ?, ?)")) {
+            try (var pstmt = conn.prepareStatement("INSERT OR REPLACE INTO objects (id, name, description, texture_id, actions, size) VALUES (?, ?, ?, ?, ?, ?)")) {
                 for (ObjectDefinition def : objects) {
                     pstmt.setInt(1, def.getId());
                     pstmt.setString(2, def.getName());
                     pstmt.setString(3, def.getDescription());
                     pstmt.setInt(4, def.getTextureId());
                     pstmt.setString(5, String.join("|", def.getActions()));
+                    pstmt.setInt(6, def.getSize());
                     pstmt.addBatch();
                 }
                 pstmt.executeBatch();
@@ -595,5 +611,315 @@ public class DatabaseManager {
                 throw e;
             }
         }
+    }
+
+    // Skill and combat definitions
+
+    @FunctionalInterface
+    private interface RowMapper<T> {
+        T map(ResultSet rs) throws SQLException;
+    }
+
+    @FunctionalInterface
+    private interface RowBinder<T> {
+        void bind(PreparedStatement ps, T row) throws SQLException;
+    }
+
+    private void initGameplayTables() throws SQLException {
+        try (var conn = getConnection(); var stmt = conn.createStatement()) {
+            stmt.execute("CREATE TABLE IF NOT EXISTS skill_resources (id INTEGER PRIMARY KEY, object_id INTEGER, skill TEXT," +
+                " level_required INTEGER, experience INTEGER, product_item_id INTEGER, depletion_chance INTEGER," +
+                " respawn_ticks INTEGER, depleted_object_id INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS skill_tools (id INTEGER PRIMARY KEY, item_id INTEGER, skill TEXT," +
+                " power INTEGER, level_required INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS skill_recipes (id INTEGER PRIMARY KEY, skill TEXT, station_object_id INTEGER," +
+                " input_item_id INTEGER, secondary_item_id INTEGER, output_item_id INTEGER, fail_item_id INTEGER," +
+                " level_required INTEGER, experience INTEGER, no_fail_level INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS weapons (id INTEGER PRIMARY KEY, item_id INTEGER, combat_type TEXT," +
+                " attack_range INTEGER, requires_ammo INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS ammunition (id INTEGER PRIMARY KEY, item_id INTEGER," +
+                " ranged_strength INTEGER, projectile_texture_id INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS npc_drops (id INTEGER PRIMARY KEY, npc_id INTEGER, item_id INTEGER," +
+                " rarity TEXT, min_amount INTEGER, max_amount INTEGER, weight INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS fire_logs (id INTEGER PRIMARY KEY, item_id INTEGER, level_required INTEGER," +
+                " experience INTEGER, burn_ticks INTEGER, fire_object_id INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS spells (id INTEGER PRIMARY KEY, name TEXT, level_required INTEGER," +
+                " experience INTEGER, max_hit INTEGER, attack_range INTEGER, projectile_texture_id INTEGER, rune_costs TEXT)");
+
+            addColumnIfMissing(conn, "items", "stackable", "INTEGER DEFAULT 0");
+            addColumnIfMissing(conn, "items", "heal_amount", "INTEGER DEFAULT 0");
+            addColumnIfMissing(conn, "objects", "size", "INTEGER DEFAULT 1");
+            addColumnIfMissing(conn, "npcs", "respawn_ticks", "INTEGER DEFAULT 25");
+            addColumnIfMissing(conn, "items", "req_skill", "TEXT DEFAULT ''");
+            addColumnIfMissing(conn, "items", "req_level", "INTEGER DEFAULT 0");
+            addColumnIfMissing(conn, "skill_recipes", "input_amount", "INTEGER DEFAULT 1");
+            addColumnIfMissing(conn, "skill_recipes", "secondary_amount", "INTEGER DEFAULT 1");
+            addColumnIfMissing(conn, "skill_recipes", "output_amount", "INTEGER DEFAULT 1");
+            addColumnIfMissing(conn, "skill_recipes", "tool_item_id", "INTEGER DEFAULT -1");
+        }
+    }
+
+    private void addColumnIfMissing(Connection conn, String table, String column, String type) throws SQLException {
+        try (var pragma = conn.createStatement(); var rs = pragma.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (rs.next()) {
+                if (rs.getString("name").equalsIgnoreCase(column)) {
+                    return;
+                }
+            }
+        }
+        try (var stmt = conn.createStatement()) {
+            stmt.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
+            log.info("Migrated cache table {}: added column {}", table, column);
+        }
+    }
+
+    private <T> List<T> loadAll(String table, RowMapper<T> mapper) throws SQLException {
+        var list = new ArrayList<T>();
+        try (var conn = getConnection();
+             var stmt = conn.createStatement();
+             var rs = stmt.executeQuery("SELECT * FROM " + table + " ORDER BY id")) {
+            while (rs.next()) {
+                list.add(mapper.map(rs));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * Replaces the whole table so rows removed in the editor do not linger in the cache.
+     */
+    private <T> void replaceAll(String table, String insertSql, List<T> rows, RowBinder<T> binder) throws SQLException {
+        try (var conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try (var delete = conn.createStatement(); var pstmt = conn.prepareStatement(insertSql)) {
+                delete.execute("DELETE FROM " + table);
+                for (var row : rows) {
+                    binder.bind(pstmt, row);
+                    pstmt.addBatch();
+                }
+                pstmt.executeBatch();
+                conn.commit();
+            }
+            catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
+    public List<SkillResourceDefinition> loadSkillResources() throws SQLException {
+        return loadAll("skill_resources", rs -> {
+            var def = new SkillResourceDefinition(rs.getInt("id"));
+            def.setObjectId(rs.getInt("object_id"));
+            def.setSkill(rs.getString("skill"));
+            def.setLevelRequired(rs.getInt("level_required"));
+            def.setExperience(rs.getInt("experience"));
+            def.setProductItemId(rs.getInt("product_item_id"));
+            def.setDepletionChance(rs.getInt("depletion_chance"));
+            def.setRespawnTicks(rs.getInt("respawn_ticks"));
+            def.setDepletedObjectId(rs.getInt("depleted_object_id"));
+            return def;
+        });
+    }
+
+    public void saveSkillResources(List<SkillResourceDefinition> resources) throws SQLException {
+        replaceAll("skill_resources", "INSERT INTO skill_resources (id, object_id, skill, level_required, experience," +
+            " product_item_id, depletion_chance, respawn_ticks, depleted_object_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            resources, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getObjectId());
+                ps.setString(3, def.getSkill());
+                ps.setInt(4, def.getLevelRequired());
+                ps.setInt(5, def.getExperience());
+                ps.setInt(6, def.getProductItemId());
+                ps.setInt(7, def.getDepletionChance());
+                ps.setInt(8, def.getRespawnTicks());
+                ps.setInt(9, def.getDepletedObjectId());
+            });
+    }
+
+    public List<SkillToolDefinition> loadSkillTools() throws SQLException {
+        return loadAll("skill_tools", rs -> {
+            var def = new SkillToolDefinition(rs.getInt("id"));
+            def.setItemId(rs.getInt("item_id"));
+            def.setSkill(rs.getString("skill"));
+            def.setPower(rs.getInt("power"));
+            def.setLevelRequired(rs.getInt("level_required"));
+            return def;
+        });
+    }
+
+    public void saveSkillTools(List<SkillToolDefinition> tools) throws SQLException {
+        replaceAll("skill_tools", "INSERT INTO skill_tools (id, item_id, skill, power, level_required) VALUES (?, ?, ?, ?, ?)",
+            tools, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getItemId());
+                ps.setString(3, def.getSkill());
+                ps.setInt(4, def.getPower());
+                ps.setInt(5, def.getLevelRequired());
+            });
+    }
+
+    public List<SkillRecipeDefinition> loadSkillRecipes() throws SQLException {
+        return loadAll("skill_recipes", rs -> {
+            var def = new SkillRecipeDefinition(rs.getInt("id"));
+            def.setSkill(rs.getString("skill"));
+            def.setStationObjectId(rs.getInt("station_object_id"));
+            def.setInputItemId(rs.getInt("input_item_id"));
+            def.setSecondaryItemId(rs.getInt("secondary_item_id"));
+            def.setOutputItemId(rs.getInt("output_item_id"));
+            def.setFailItemId(rs.getInt("fail_item_id"));
+            def.setLevelRequired(rs.getInt("level_required"));
+            def.setExperience(rs.getInt("experience"));
+            def.setNoFailLevel(rs.getInt("no_fail_level"));
+            def.setInputAmount(rs.getInt("input_amount"));
+            def.setSecondaryAmount(rs.getInt("secondary_amount"));
+            def.setOutputAmount(rs.getInt("output_amount"));
+            def.setToolItemId(rs.getInt("tool_item_id"));
+            return def;
+        });
+    }
+
+    public void saveSkillRecipes(List<SkillRecipeDefinition> recipes) throws SQLException {
+        replaceAll("skill_recipes", "INSERT INTO skill_recipes (id, skill, station_object_id, input_item_id, secondary_item_id," +
+            " output_item_id, fail_item_id, level_required, experience, no_fail_level, input_amount, secondary_amount," +
+            " output_amount, tool_item_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            recipes, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setString(2, def.getSkill());
+                ps.setInt(3, def.getStationObjectId());
+                ps.setInt(4, def.getInputItemId());
+                ps.setInt(5, def.getSecondaryItemId());
+                ps.setInt(6, def.getOutputItemId());
+                ps.setInt(7, def.getFailItemId());
+                ps.setInt(8, def.getLevelRequired());
+                ps.setInt(9, def.getExperience());
+                ps.setInt(10, def.getNoFailLevel());
+                ps.setInt(11, def.getInputAmount());
+                ps.setInt(12, def.getSecondaryAmount());
+                ps.setInt(13, def.getOutputAmount());
+                ps.setInt(14, def.getToolItemId());
+            });
+    }
+
+    public List<NpcDropDefinition> loadNpcDrops() throws SQLException {
+        return loadAll("npc_drops", rs -> {
+            var def = new NpcDropDefinition(rs.getInt("id"));
+            def.setNpcId(rs.getInt("npc_id"));
+            def.setItemId(rs.getInt("item_id"));
+            def.setRarity(rs.getString("rarity"));
+            def.setMinAmount(rs.getInt("min_amount"));
+            def.setMaxAmount(rs.getInt("max_amount"));
+            def.setWeight(rs.getInt("weight"));
+            return def;
+        });
+    }
+
+    public void saveNpcDrops(List<NpcDropDefinition> drops) throws SQLException {
+        replaceAll("npc_drops", "INSERT INTO npc_drops (id, npc_id, item_id, rarity, min_amount, max_amount, weight) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            drops, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getNpcId());
+                ps.setInt(3, def.getItemId());
+                ps.setString(4, def.getRarity());
+                ps.setInt(5, def.getMinAmount());
+                ps.setInt(6, def.getMaxAmount());
+                ps.setInt(7, def.getWeight());
+            });
+    }
+
+    public List<FireLogDefinition> loadFireLogs() throws SQLException {
+        return loadAll("fire_logs", rs -> {
+            var def = new FireLogDefinition(rs.getInt("id"));
+            def.setItemId(rs.getInt("item_id"));
+            def.setLevelRequired(rs.getInt("level_required"));
+            def.setExperience(rs.getInt("experience"));
+            def.setBurnTicks(rs.getInt("burn_ticks"));
+            def.setFireObjectId(rs.getInt("fire_object_id"));
+            return def;
+        });
+    }
+
+    public void saveFireLogs(List<FireLogDefinition> fireLogs) throws SQLException {
+        replaceAll("fire_logs", "INSERT INTO fire_logs (id, item_id, level_required, experience, burn_ticks, fire_object_id) VALUES (?, ?, ?, ?, ?, ?)",
+            fireLogs, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getItemId());
+                ps.setInt(3, def.getLevelRequired());
+                ps.setInt(4, def.getExperience());
+                ps.setInt(5, def.getBurnTicks());
+                ps.setInt(6, def.getFireObjectId());
+            });
+    }
+
+    public List<WeaponDefinition> loadWeapons() throws SQLException {
+        return loadAll("weapons", rs -> {
+            var def = new WeaponDefinition(rs.getInt("id"));
+            def.setItemId(rs.getInt("item_id"));
+            def.setCombatType(rs.getString("combat_type"));
+            def.setAttackRange(rs.getInt("attack_range"));
+            def.setRequiresAmmo(rs.getInt("requires_ammo") == 1);
+            return def;
+        });
+    }
+
+    public void saveWeapons(List<WeaponDefinition> weapons) throws SQLException {
+        replaceAll("weapons", "INSERT INTO weapons (id, item_id, combat_type, attack_range, requires_ammo) VALUES (?, ?, ?, ?, ?)",
+            weapons, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getItemId());
+                ps.setString(3, def.getCombatType());
+                ps.setInt(4, def.getAttackRange());
+                ps.setInt(5, def.isRequiresAmmo() ? 1 : 0);
+            });
+    }
+
+    public List<AmmunitionDefinition> loadAmmunition() throws SQLException {
+        return loadAll("ammunition", rs -> {
+            var def = new AmmunitionDefinition(rs.getInt("id"));
+            def.setItemId(rs.getInt("item_id"));
+            def.setRangedStrength(rs.getInt("ranged_strength"));
+            def.setProjectileTextureId(rs.getInt("projectile_texture_id"));
+            return def;
+        });
+    }
+
+    public void saveAmmunition(List<AmmunitionDefinition> ammunition) throws SQLException {
+        replaceAll("ammunition", "INSERT INTO ammunition (id, item_id, ranged_strength, projectile_texture_id) VALUES (?, ?, ?, ?)",
+            ammunition, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getItemId());
+                ps.setInt(3, def.getRangedStrength());
+                ps.setInt(4, def.getProjectileTextureId());
+            });
+    }
+
+    public List<SpellDefinition> loadSpells() throws SQLException {
+        return loadAll("spells", rs -> {
+            var def = new SpellDefinition(rs.getInt("id"));
+            def.setName(rs.getString("name"));
+            def.setLevelRequired(rs.getInt("level_required"));
+            def.setExperience(rs.getInt("experience"));
+            def.setMaxHit(rs.getInt("max_hit"));
+            def.setAttackRange(rs.getInt("attack_range"));
+            def.setProjectileTextureId(rs.getInt("projectile_texture_id"));
+            def.setRuneCosts(rs.getString("rune_costs"));
+            return def;
+        });
+    }
+
+    public void saveSpells(List<SpellDefinition> spells) throws SQLException {
+        replaceAll("spells", "INSERT INTO spells (id, name, level_required, experience, max_hit, attack_range," +
+            " projectile_texture_id, rune_costs) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            spells, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setString(2, def.getName());
+                ps.setInt(3, def.getLevelRequired());
+                ps.setInt(4, def.getExperience());
+                ps.setInt(5, def.getMaxHit());
+                ps.setInt(6, def.getAttackRange());
+                ps.setInt(7, def.getProjectileTextureId());
+                ps.setString(8, def.getRuneCosts());
+            });
     }
 }

@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -22,6 +23,7 @@ public class CacheReader {
 
     private final CacheManager cacheManager;
     private final Map<Integer, Texture> textureCache = new HashMap<>();
+    private final Map<Integer, BufferedImage> textureImageCache = new HashMap<>();
 
     public static CacheReader getInstance() {
         if (instance == null) {
@@ -100,6 +102,97 @@ public class CacheReader {
                     }
                 })
                 .orElseThrow(() -> new IllegalArgumentException("Sprite not found in cache: " + spriteId));
+    }
+
+    public Optional<SkillResourceDefinition> getSkillResource(int objectId) {
+        return cacheManager.getSkillResources().stream()
+                .filter(def -> def.getObjectId() == objectId)
+                .findFirst();
+    }
+
+    public List<SkillToolDefinition> getSkillTools(String skill) {
+        return cacheManager.getSkillTools().stream()
+                .filter(def -> def.getSkill().equalsIgnoreCase(skill))
+                .toList();
+    }
+
+    /**
+     * Recipes made anywhere (no station) of the given skill that use the item as an ingredient.
+     */
+    public List<SkillRecipeDefinition> getRecipesUsing(int itemId, String skill) {
+        return cacheManager.getSkillRecipes().stream()
+                .filter(def -> def.getStationObjectId() < 0 && def.getSkill().equalsIgnoreCase(skill))
+                .filter(def -> def.getInputItemId() == itemId || def.getSecondaryItemId() == itemId)
+                .toList();
+    }
+
+    public List<SkillRecipeDefinition> getSkillRecipesAt(int stationObjectId) {
+        return cacheManager.getSkillRecipes().stream()
+                .filter(def -> def.getStationObjectId() == stationObjectId)
+                .toList();
+    }
+
+    public List<NpcDropDefinition> getNpcDrops() {
+        return List.copyOf(cacheManager.getNpcDrops());
+    }
+
+    public Optional<FireLogDefinition> getFireLog(int itemId) {
+        return cacheManager.getFireLogs().stream()
+                .filter(def -> def.getItemId() == itemId)
+                .findFirst();
+    }
+
+    public List<FireLogDefinition> getFireLogs() {
+        return List.copyOf(cacheManager.getFireLogs());
+    }
+
+    public Optional<WeaponDefinition> getWeaponDefinition(int itemId) {
+        return cacheManager.getWeapons().stream()
+                .filter(def -> def.getItemId() == itemId)
+                .findFirst();
+    }
+
+    public Optional<AmmunitionDefinition> getAmmunitionDefinition(int itemId) {
+        return cacheManager.getAmmunition().stream()
+                .filter(def -> def.getItemId() == itemId)
+                .findFirst();
+    }
+
+    public List<SpellDefinition> getSpells() {
+        return List.copyOf(cacheManager.getSpells());
+    }
+
+    /**
+     * Resolves a texture entry to its image, whether it points at a whole sprite or at one frame of a sprite sheet.
+     */
+    public BufferedImage getTextureImage(int textureId) {
+        var cached = textureImageCache.get(textureId);
+        if (cached != null) {
+            return cached;
+        }
+        var texture = cacheManager.getTextures().stream()
+                .filter(def -> def.getId() == textureId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Texture not found in cache: " + textureId));
+
+        BufferedImage image;
+        if (texture.getSpriteSheetId() < 0) {
+            image = getTexture(texture.getSpriteId()).image();
+        }
+        else {
+            var sheet = cacheManager.getSpriteSheets().stream()
+                    .filter(def -> def.getId() == texture.getSpriteSheetId())
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Sprite sheet not found in cache: " + texture.getSpriteSheetId()));
+            var frame = texture.getFrameIndex();
+            image = getTexture(sheet.getSpriteId()).image().getSubimage(
+                    (frame % sheet.getCols()) * sheet.getFrameWidth(),
+                    (frame / sheet.getCols()) * sheet.getFrameHeight(),
+                    sheet.getFrameWidth(),
+                    sheet.getFrameHeight());
+        }
+        textureImageCache.put(textureId, image);
+        return image;
     }
 
     public CacheManager getCacheManager() {

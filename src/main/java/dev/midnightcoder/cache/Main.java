@@ -96,7 +96,7 @@ public class Main extends Application {
             fileMenu.getItems().add(saveItem);
 
         var menuBar = new MenuBar();
-            menuBar.getMenus().addAll(fileMenu, addMenu);
+            menuBar.getMenus().addAll(fileMenu, addMenu, createGameplayMenu());
 
         var root = new BorderPane();
             root.setCenter(splitPane);
@@ -106,6 +106,26 @@ public class Main extends Application {
         EditorSettings.applyTheme(scene);
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    private Menu createGameplayMenu() {
+        var menu = new Menu("Add Gameplay");
+        var entries = new String[][] {
+            {"Skill Resource", "skill_resource_index"},
+            {"Skill Tool", "skill_tool_index"},
+            {"Skill Recipe", "skill_recipe_index"},
+            {"NPC Drop", "npc_drop_index"},
+            {"Fire Log", "fire_log_index"},
+            {"Weapon", "weapon_index"},
+            {"Ammunition", "ammunition_index"},
+            {"Spell", "spell_index"}
+        };
+        for (var entry : entries) {
+            var item = new MenuItem(entry[0]);
+            item.setOnAction(_ -> addNewEntry(entry[1]));
+            menu.getItems().add(item);
+        }
+        return menu;
     }
 
     private void refreshTree() {
@@ -120,13 +140,21 @@ public class Main extends Application {
             rootItem.getChildren().add(createIndexNode("dialogue_index", cacheManager.getDialogues().size()));
             rootItem.getChildren().add(createIndexNode("sprite_index", cacheManager.getSprites().size()));
             rootItem.getChildren().add(createIndexNode("spritesheet_index", cacheManager.getSpriteSheets().size()));
+            rootItem.getChildren().add(createIndexNode("skill_resource_index", cacheManager.getSkillResources().size()));
+            rootItem.getChildren().add(createIndexNode("skill_tool_index", cacheManager.getSkillTools().size()));
+            rootItem.getChildren().add(createIndexNode("skill_recipe_index", cacheManager.getSkillRecipes().size()));
+            rootItem.getChildren().add(createIndexNode("npc_drop_index", cacheManager.getNpcDrops().size()));
+            rootItem.getChildren().add(createIndexNode("fire_log_index", cacheManager.getFireLogs().size()));
+            rootItem.getChildren().add(createIndexNode("weapon_index", cacheManager.getWeapons().size()));
+            rootItem.getChildren().add(createIndexNode("ammunition_index", cacheManager.getAmmunition().size()));
+            rootItem.getChildren().add(createIndexNode("spell_index", cacheManager.getSpells().size()));
         treeView.setRoot(rootItem);
     }
 
     private TreeItem<String> createIndexNode(String name, int count) {
         var node = new TreeItem<>(name);
         for (int i = 0; i < count; i++) {
-            node.getChildren().add(new TreeItem<>(name.split("_")[0] + " " + i));
+            node.getChildren().add(new TreeItem<>(name.replace("_index", "") + " " + i));
         }
         return node;
     }
@@ -160,6 +188,14 @@ public class Main extends Application {
             case "map_index" -> showMapEditor(index);
             case "audio_index" -> showAudioEditor(index);
             case "dialogue_index" -> showDialogueEditor(index);
+            case "skill_resource_index" -> editorContainer.setCenter(new SkillResourceEditor(cacheManager.getSkillResources().get(index), cacheManager).getView());
+            case "skill_tool_index" -> editorContainer.setCenter(new SkillToolEditor(cacheManager.getSkillTools().get(index), cacheManager).getView());
+            case "skill_recipe_index" -> editorContainer.setCenter(new SkillRecipeEditor(cacheManager.getSkillRecipes().get(index), cacheManager).getView());
+            case "npc_drop_index" -> editorContainer.setCenter(new NpcDropEditor(cacheManager.getNpcDrops().get(index), cacheManager).getView());
+            case "fire_log_index" -> editorContainer.setCenter(new FireLogEditor(cacheManager.getFireLogs().get(index), cacheManager).getView());
+            case "weapon_index" -> editorContainer.setCenter(new WeaponEditor(cacheManager.getWeapons().get(index), cacheManager).getView());
+            case "ammunition_index" -> editorContainer.setCenter(new AmmunitionEditor(cacheManager.getAmmunition().get(index), cacheManager).getView());
+            case "spell_index" -> editorContainer.setCenter(new SpellEditor(cacheManager.getSpells().get(index), cacheManager).getView());
         }
     }
 
@@ -197,6 +233,14 @@ public class Main extends Application {
             case "map_index" -> addNewMap();
             case "audio_index" -> cacheManager.addAudio("new_audio", new byte[0], 0, 0);
             case "dialogue_index" -> cacheManager.addDialogue();
+            case "skill_resource_index" -> cacheManager.addSkillResource();
+            case "skill_tool_index" -> cacheManager.addSkillTool();
+            case "skill_recipe_index" -> cacheManager.addSkillRecipe();
+            case "npc_drop_index" -> cacheManager.addNpcDrop();
+            case "fire_log_index" -> cacheManager.addFireLog();
+            case "weapon_index" -> cacheManager.addWeapon();
+            case "ammunition_index" -> cacheManager.addAmmunition();
+            case "spell_index" -> cacheManager.addSpell();
         }
         refreshTree();
         // Select the newly added item
