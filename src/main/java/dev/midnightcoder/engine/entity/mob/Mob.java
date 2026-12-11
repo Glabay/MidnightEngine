@@ -16,7 +16,7 @@ import dev.midnightcoder.engine.world.GameMap;
 public class Mob extends EngineEntity {
     protected final int moveSpeed = 1;
     protected final Movement movement;
-    protected final GameMap currentMap;
+    protected GameMap currentMap;
 
     protected int x;
     protected int y;
@@ -46,6 +46,14 @@ public class Mob extends EngineEntity {
     @Override
     public void update(double delta) {
         updateHitbox();
+    }
+
+    /**
+     * Puts the mob on another map, colliding with that map's tiles from now on.
+     */
+    public void moveToMap(GameMap map) {
+        this.currentMap = map;
+        movement.setTileMap(map.getTileMap());
     }
 
     public int getX() {
