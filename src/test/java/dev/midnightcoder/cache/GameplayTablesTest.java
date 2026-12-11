@@ -2,6 +2,9 @@ package dev.midnightcoder.cache;
 
 import dev.midnightcoder.cache.model.FireLogDefinition;
 import dev.midnightcoder.cache.model.ItemDefinition;
+import dev.midnightcoder.cache.model.NpcSpawnDefinition;
+import dev.midnightcoder.cache.model.RegionDefinition;
+import dev.midnightcoder.cache.model.ShopDefinition;
 import dev.midnightcoder.cache.model.SkillRecipeDefinition;
 import dev.midnightcoder.cache.model.NpcDropDefinition;
 import dev.midnightcoder.cache.model.SkillResourceDefinition;
@@ -177,6 +180,90 @@ class GameplayTablesTest {
             () -> assertEquals("DEFENCE", loaded.getFirst().getRequiredSkill()),
             () -> assertEquals(10, loaded.getFirst().getRequiredLevel()),
             () -> assertEquals("", loaded.get(1).getRequiredSkill())
+        );
+    }
+
+    @Test
+    @DisplayName("regions keep their maps, grid place and arrival point")
+    void regionsRoundTrip() throws SQLException {
+        var island = new RegionDefinition(0);
+        island.setName("Tutorial Island");
+        island.setLandscapeMapId("land-uuid");
+        island.setObjectMapId("objects-uuid");
+        island.setGridX(-1);
+        island.setGridY(4);
+        island.setConnected(false);
+        island.setSpawnX(37);
+        island.setSpawnY(50);
+        database.saveRegions(List.of(island));
+
+        var loaded = database.loadRegions().getFirst();
+        assertAll(
+            () -> assertEquals("Tutorial Island", loaded.getName()),
+            () -> assertEquals("land-uuid", loaded.getLandscapeMapId()),
+            () -> assertEquals("objects-uuid", loaded.getObjectMapId()),
+            () -> assertEquals(-1, loaded.getGridX()),
+            () -> assertEquals(4, loaded.getGridY()),
+            () -> assertFalse(loaded.isConnected()),
+            () -> assertEquals(37, loaded.getSpawnX()),
+            () -> assertEquals(50, loaded.getSpawnY())
+        );
+    }
+
+    @Test
+    @DisplayName("NPC spawns keep their place, wandering and dialogue")
+    void npcSpawnsRoundTrip() throws SQLException {
+        var guard = new NpcSpawnDefinition(3);
+        guard.setRegionId(5);
+        guard.setNpcId(12);
+        guard.setTileX(40);
+        guard.setTileY(41);
+        guard.setWander(false);
+        guard.setDialogueId("7");
+        database.saveNpcSpawns(List.of(guard));
+
+        var loaded = database.loadNpcSpawns().getFirst();
+        assertAll(
+            () -> assertEquals(3, loaded.getId()),
+            () -> assertEquals(5, loaded.getRegionId()),
+            () -> assertEquals(12, loaded.getNpcId()),
+            () -> assertEquals(40, loaded.getTileX()),
+            () -> assertEquals(41, loaded.getTileY()),
+            () -> assertFalse(loaded.isWander()),
+            () -> assertEquals("7", loaded.getDialogueId())
+        );
+    }
+
+    @Test
+    @DisplayName("shops keep their keeper, kind and stock")
+    void shopsRoundTrip() throws SQLException {
+        var store = new ShopDefinition(0);
+        store.setName("General Store");
+        store.setNpcId(10);
+        store.setGeneralStore(true);
+        store.setStock("17:5,54:2");
+        database.saveShops(List.of(store));
+
+        var loaded = database.loadShops().getFirst();
+        assertAll(
+            () -> assertEquals("General Store", loaded.getName()),
+            () -> assertEquals(10, loaded.getNpcId()),
+            () -> assertTrue(loaded.isGeneralStore()),
+            () -> assertEquals(List.of(new ShopDefinition.StockEntry(17, 5), new ShopDefinition.StockEntry(54, 2)),
+                loaded.parseStock())
+        );
+    }
+
+    @Test
+    @DisplayName("shop stock must be itemId:amount pairs, or empty for a shop that starts with nothing")
+    void stockValidation() {
+        assertAll(
+            () -> assertTrue(ShopDefinition.isValidStock("1:5")),
+            () -> assertTrue(ShopDefinition.isValidStock("1:5,2:10")),
+            () -> assertTrue(ShopDefinition.isValidStock("")),
+            () -> assertEquals(List.of(), new ShopDefinition(0).parseStock()),
+            () -> assertFalse(ShopDefinition.isValidStock("1:5,")),
+            () -> assertFalse(ShopDefinition.isValidStock("one:5"))
         );
     }
 }

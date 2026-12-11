@@ -158,6 +158,22 @@ public class CacheReader {
                 .findFirst();
     }
 
+    public List<RegionDefinition> getRegions() {
+        return List.copyOf(cacheManager.getRegions());
+    }
+
+    public Optional<RegionDefinition> getRegion(int id) {
+        return cacheManager.getRegions().stream().filter(def -> def.getId() == id).findFirst();
+    }
+
+    public List<NpcSpawnDefinition> getNpcSpawns(int regionId) {
+        return cacheManager.getNpcSpawns().stream().filter(def -> def.getRegionId() == regionId).toList();
+    }
+
+    public List<ShopDefinition> getShops() {
+        return List.copyOf(cacheManager.getShops());
+    }
+
     public List<SpellDefinition> getSpells() {
         return List.copyOf(cacheManager.getSpells());
     }

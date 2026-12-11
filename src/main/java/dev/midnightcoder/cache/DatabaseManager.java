@@ -646,6 +646,13 @@ public class DatabaseManager {
             stmt.execute("CREATE TABLE IF NOT EXISTS spells (id INTEGER PRIMARY KEY, name TEXT, level_required INTEGER," +
                 " experience INTEGER, max_hit INTEGER, attack_range INTEGER, projectile_texture_id INTEGER, rune_costs TEXT)");
 
+            stmt.execute("CREATE TABLE IF NOT EXISTS regions (id INTEGER PRIMARY KEY, name TEXT, landscape_map_id TEXT," +
+                " object_map_id TEXT, grid_x INTEGER, grid_y INTEGER, connected INTEGER, spawn_x INTEGER, spawn_y INTEGER)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS npc_spawns (id INTEGER PRIMARY KEY, region_id INTEGER, npc_id INTEGER," +
+                " tile_x INTEGER, tile_y INTEGER, wander INTEGER, dialogue_id TEXT)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS shops (id INTEGER PRIMARY KEY, name TEXT, npc_id INTEGER," +
+                " general_store INTEGER, stock TEXT)");
+
             addColumnIfMissing(conn, "items", "stackable", "INTEGER DEFAULT 0");
             addColumnIfMissing(conn, "items", "heal_amount", "INTEGER DEFAULT 0");
             addColumnIfMissing(conn, "objects", "size", "INTEGER DEFAULT 1");
@@ -825,6 +832,86 @@ public class DatabaseManager {
                 ps.setInt(5, def.getMinAmount());
                 ps.setInt(6, def.getMaxAmount());
                 ps.setInt(7, def.getWeight());
+            });
+    }
+
+    public List<RegionDefinition> loadRegions() throws SQLException {
+        return loadAll("regions", rs -> {
+            var def = new RegionDefinition(rs.getInt("id"));
+            def.setName(rs.getString("name"));
+            def.setLandscapeMapId(rs.getString("landscape_map_id"));
+            def.setObjectMapId(rs.getString("object_map_id"));
+            def.setGridX(rs.getInt("grid_x"));
+            def.setGridY(rs.getInt("grid_y"));
+            def.setConnected(rs.getInt("connected") == 1);
+            def.setSpawnX(rs.getInt("spawn_x"));
+            def.setSpawnY(rs.getInt("spawn_y"));
+            return def;
+        });
+    }
+
+    public void saveRegions(List<RegionDefinition> regions) throws SQLException {
+        replaceAll("regions", "INSERT INTO regions (id, name, landscape_map_id, object_map_id, grid_x, grid_y, connected,"
+                + " spawn_x, spawn_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            regions, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setString(2, def.getName());
+                ps.setString(3, def.getLandscapeMapId());
+                ps.setString(4, def.getObjectMapId());
+                ps.setInt(5, def.getGridX());
+                ps.setInt(6, def.getGridY());
+                ps.setInt(7, def.isConnected() ? 1 : 0);
+                ps.setInt(8, def.getSpawnX());
+                ps.setInt(9, def.getSpawnY());
+            });
+    }
+
+    public List<NpcSpawnDefinition> loadNpcSpawns() throws SQLException {
+        return loadAll("npc_spawns", rs -> {
+            var def = new NpcSpawnDefinition(rs.getInt("id"));
+            def.setRegionId(rs.getInt("region_id"));
+            def.setNpcId(rs.getInt("npc_id"));
+            def.setTileX(rs.getInt("tile_x"));
+            def.setTileY(rs.getInt("tile_y"));
+            def.setWander(rs.getInt("wander") == 1);
+            def.setDialogueId(rs.getString("dialogue_id"));
+            return def;
+        });
+    }
+
+    public void saveNpcSpawns(List<NpcSpawnDefinition> spawns) throws SQLException {
+        replaceAll("npc_spawns", "INSERT INTO npc_spawns (id, region_id, npc_id, tile_x, tile_y, wander, dialogue_id)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            spawns, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setInt(2, def.getRegionId());
+                ps.setInt(3, def.getNpcId());
+                ps.setInt(4, def.getTileX());
+                ps.setInt(5, def.getTileY());
+                ps.setInt(6, def.isWander() ? 1 : 0);
+                ps.setString(7, def.getDialogueId());
+            });
+    }
+
+    public List<ShopDefinition> loadShops() throws SQLException {
+        return loadAll("shops", rs -> {
+            var def = new ShopDefinition(rs.getInt("id"));
+            def.setName(rs.getString("name"));
+            def.setNpcId(rs.getInt("npc_id"));
+            def.setGeneralStore(rs.getInt("general_store") == 1);
+            def.setStock(rs.getString("stock"));
+            return def;
+        });
+    }
+
+    public void saveShops(List<ShopDefinition> shops) throws SQLException {
+        replaceAll("shops", "INSERT INTO shops (id, name, npc_id, general_store, stock) VALUES (?, ?, ?, ?, ?)",
+            shops, (ps, def) -> {
+                ps.setInt(1, def.getId());
+                ps.setString(2, def.getName());
+                ps.setInt(3, def.getNpcId());
+                ps.setInt(4, def.isGeneralStore() ? 1 : 0);
+                ps.setString(5, def.getStock());
             });
     }
 

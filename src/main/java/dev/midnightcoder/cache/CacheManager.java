@@ -33,6 +33,9 @@ public class CacheManager {
     private final List<WeaponDefinition> weapons = new ArrayList<>();
     private final List<AmmunitionDefinition> ammunition = new ArrayList<>();
     private final List<SpellDefinition> spells = new ArrayList<>();
+    private final List<RegionDefinition> regions = new ArrayList<>();
+    private final List<NpcSpawnDefinition> npcSpawns = new ArrayList<>();
+    private final List<ShopDefinition> shops = new ArrayList<>();
 
     private final DatabaseManager databaseManager;
 
@@ -104,6 +107,7 @@ public class CacheManager {
             dialogues.clear();
             dialogues.addAll(databaseManager.loadDialogues());
             loadGameplayDefinitions();
+            loadWorldDefinitions();
             log.info("Cache loaded from SQLite database.");
         } catch (SQLException e) {
             log.error("Error loading cache from SQLite: {}", e.getMessage());
@@ -129,6 +133,9 @@ public class CacheManager {
             databaseManager.saveWeapons(weapons);
             databaseManager.saveAmmunition(ammunition);
             databaseManager.saveSpells(spells);
+            databaseManager.saveRegions(regions);
+            databaseManager.saveNpcSpawns(npcSpawns);
+            databaseManager.saveShops(shops);
         } catch (SQLException e) {
             log.error("Error exporting cache to SQLite: {}", e.getMessage());
         }
@@ -151,6 +158,15 @@ public class CacheManager {
         ammunition.addAll(databaseManager.loadAmmunition());
         spells.clear();
         spells.addAll(databaseManager.loadSpells());
+    }
+
+    private void loadWorldDefinitions() throws SQLException {
+        regions.clear();
+        regions.addAll(databaseManager.loadRegions());
+        npcSpawns.clear();
+        npcSpawns.addAll(databaseManager.loadNpcSpawns());
+        shops.clear();
+        shops.addAll(databaseManager.loadShops());
     }
 
     public void save() {
@@ -372,6 +388,33 @@ public class CacheManager {
 
     public void addAmmunition() {
         ammunition.add(new AmmunitionDefinition(ammunition.size()));
+    }
+
+    // Regions
+    public List<RegionDefinition> getRegions() {
+        return regions;
+    }
+
+    public void addRegion() {
+        regions.add(new RegionDefinition(regions.size()));
+    }
+
+    // NPC spawns
+    public List<NpcSpawnDefinition> getNpcSpawns() {
+        return npcSpawns;
+    }
+
+    public void addNpcSpawn() {
+        npcSpawns.add(new NpcSpawnDefinition(npcSpawns.size()));
+    }
+
+    // Shops
+    public List<ShopDefinition> getShops() {
+        return shops;
+    }
+
+    public void addShop() {
+        shops.add(new ShopDefinition(shops.size()));
     }
 
     // Spells

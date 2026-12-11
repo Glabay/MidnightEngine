@@ -118,7 +118,10 @@ public class Main extends Application {
             {"Fire Log", "fire_log_index"},
             {"Weapon", "weapon_index"},
             {"Ammunition", "ammunition_index"},
-            {"Spell", "spell_index"}
+            {"Spell", "spell_index"},
+            {"Region", "region_index"},
+            {"NPC Spawn", "npc_spawn_index"},
+            {"Shop", "shop_index"}
         };
         for (var entry : entries) {
             var item = new MenuItem(entry[0]);
@@ -148,6 +151,9 @@ public class Main extends Application {
             rootItem.getChildren().add(createIndexNode("weapon_index", cacheManager.getWeapons().size()));
             rootItem.getChildren().add(createIndexNode("ammunition_index", cacheManager.getAmmunition().size()));
             rootItem.getChildren().add(createIndexNode("spell_index", cacheManager.getSpells().size()));
+            rootItem.getChildren().add(createIndexNode("region_index", cacheManager.getRegions().size()));
+            rootItem.getChildren().add(createIndexNode("npc_spawn_index", cacheManager.getNpcSpawns().size()));
+            rootItem.getChildren().add(createIndexNode("shop_index", cacheManager.getShops().size()));
         treeView.setRoot(rootItem);
     }
 
@@ -196,6 +202,9 @@ public class Main extends Application {
             case "weapon_index" -> editorContainer.setCenter(new WeaponEditor(cacheManager.getWeapons().get(index), cacheManager).getView());
             case "ammunition_index" -> editorContainer.setCenter(new AmmunitionEditor(cacheManager.getAmmunition().get(index), cacheManager).getView());
             case "spell_index" -> editorContainer.setCenter(new SpellEditor(cacheManager.getSpells().get(index), cacheManager).getView());
+            case "region_index" -> editorContainer.setCenter(new RegionEditor(cacheManager.getRegions().get(index), cacheManager).getView());
+            case "npc_spawn_index" -> editorContainer.setCenter(new NpcSpawnEditor(cacheManager.getNpcSpawns().get(index), cacheManager).getView());
+            case "shop_index" -> editorContainer.setCenter(new ShopEditor(cacheManager.getShops().get(index), cacheManager).getView());
         }
     }
 
@@ -240,6 +249,9 @@ public class Main extends Application {
             case "fire_log_index" -> cacheManager.addFireLog();
             case "weapon_index" -> cacheManager.addWeapon();
             case "ammunition_index" -> cacheManager.addAmmunition();
+            case "region_index" -> cacheManager.addRegion();
+            case "npc_spawn_index" -> cacheManager.addNpcSpawn();
+            case "shop_index" -> cacheManager.addShop();
             case "spell_index" -> cacheManager.addSpell();
         }
         refreshTree();
