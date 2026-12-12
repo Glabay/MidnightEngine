@@ -12,5 +12,10 @@ public interface KeyboardInputManager {
     boolean isKeyHeld(int keyCode);
     boolean noKeysHeld();
 
+    /** @return the characters typed since the last update, in order, as the keyboard layout and Shift made them */
+    default String typedText() {
+        return "";
+    }
+
     void update();
 }

@@ -3,7 +3,9 @@ package dev.midnightcoder.engine.input.keyboard;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.HashSet;
+import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * @author Glabay | Glabay-Studios
@@ -15,6 +17,9 @@ public class AWTKeyboardInputManager implements KeyboardInputManager, KeyListene
 
     private final Set<Integer> currentKeys = new HashSet<>();
     private final Set<Integer> previousKeys = new HashSet<>();
+    /** Filled on the AWT thread, emptied on the game thread. */
+    private final Queue<Character> typing = new ConcurrentLinkedQueue<>();
+    private String typed = "";
 
     @Override
     public boolean isKeyPressed(int keyCode) {
@@ -39,13 +44,29 @@ public class AWTKeyboardInputManager implements KeyboardInputManager, KeyListene
     }
 
     @Override
-    public void update() {
-        previousKeys.clear();
-        previousKeys.addAll(currentKeys);
+    public String typedText() {
+        return typed;
     }
 
     @Override
-    public void keyTyped(KeyEvent e) {}
+    public void update() {
+        previousKeys.clear();
+        previousKeys.addAll(currentKeys);
+        var text = new StringBuilder();
+        for (Character c; (c = typing.poll()) != null; ) {
+            text.append(c);
+        }
+        typed = text.toString();
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+        var c = e.getKeyChar();
+        // Enter, Backspace and the like arrive here too; they are read as key presses instead.
+        if (c != KeyEvent.CHAR_UNDEFINED && !Character.isISOControl(c)) {
+            typing.add(c);
+        }
+    }
 
     @Override
     public void keyPressed(KeyEvent e) {
